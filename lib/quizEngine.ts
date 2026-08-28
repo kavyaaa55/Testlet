@@ -65,12 +65,23 @@ export function selectNextQuestion(
   availableIds: string[],
   excludeIds: Set<string>,
 ): QuestionData | null {
+  // Primary pool: available questions not yet answered this session / not in cooldown
   let candidates = availableIds
     .filter(id => !excludeIds.has(id))
     .map(id => QUESTIONS[id])
     .filter(Boolean)
 
-  // If filtering by cooldown leaves nothing, fall back to just excluding already-answered this session
+  if (candidates.length === 0) {
+    // Safety net: if the eligible pool is exhausted (small subject, long quiz,
+    // or aggressive cooldown), fall back to re-using any available question.
+    // Prefer the one with the most Fisher information at the current theta so
+    // the re-ask is still informative. This prevents the quiz from dead-ending
+    // on "Loading question..." when the unique pool runs out mid-session.
+    candidates = availableIds
+      .map(id => QUESTIONS[id])
+      .filter(Boolean)
+  }
+
   if (candidates.length === 0) return null
 
   return candidates.reduce((best, q) =>
@@ -123,6 +134,11 @@ export async function startSession(userId: string, subject: string) {
   const firstQuestion = selectNextQuestion(startTheta, poolIds, new Set())
   if (!firstQuestion) throw new Error('No questions available for this subject')
 
+  // Cap the quiz length to the available pool so we never run out of unique
+  // questions mid-session. A fresh user may only have the root topic unlocked
+  // (e.g. 8 OS-basics questions); a 15-question quiz would dead-end at Q9.
+  const effectiveLength = Math.min(QUIZ_LENGTH, poolIds.length || QUIZ_LENGTH)
+
   const session = await db.quizSession.create({
     data: {
       userId,
@@ -131,7 +147,7 @@ export async function startSession(userId: string, subject: string) {
       startRating,
       finalTheta: startTheta,
       finalRating: startRating,
-      totalQ: QUIZ_LENGTH,
+      totalQ: effectiveLength,
     },
   })
 
