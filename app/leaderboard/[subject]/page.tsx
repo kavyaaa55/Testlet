@@ -9,6 +9,9 @@ import Footer from '@/components/Footer'
 import LeaderboardClient from '@/components/LeaderboardClient'
 import type { LeaderboardData } from '@/types'
 
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
 export default async function LeaderboardPage({
   params,
 }: {

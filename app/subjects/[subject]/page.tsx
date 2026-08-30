@@ -10,6 +10,9 @@ import Footer from '@/components/Footer'
 import RatingBadge, { getRatingLabel } from '@/components/RatingBadge'
 import StartQuizButton from '@/components/StartQuizButton'
 
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
 const SUBJECT_IMAGES: Record<string, string> = {
   os: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&q=80',
   dbms: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=1200&q=80',
